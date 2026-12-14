@@ -42,7 +42,7 @@ const unmapped = new Set();
 const postcodes = new Set();
 
 for (const file of files) {
-  const xml = fs.readFileSync(file, 'utf8');
+  const xml = fs.readFileSync(file, 'utf8').replace(/>\s+</g, '><');
   const am = /<AuthorityIdentifier Id="(\d+)">([^<]*)</.exec(xml);
   const code = 'GM' + am[1];
   const naam = unesc(am[2]);
