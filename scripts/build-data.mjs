@@ -1,20 +1,26 @@
 ﻿// Bouwt de kaartdata uit de open data van de Kiesraad (EML-zip, CC-0):
-// https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026
+// gemeenteraad 2026: https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026
+// Tweede Kamer 2025: https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025
 //
-// Gebruik: node scripts/build-data.mjs <map-met-uitgepakte-EML-zip> [pad/PartijKlassificatie_GR2026.csv]
+// Gebruik: node scripts/build-data.mjs <gr2026|tk2025> <map-met-uitgepakte-EML-zips>
 // Postcodes worden eenmalig geocodeerd via PDOK (resultaat in scripts/geocache.json).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const srcDir = process.argv[2];
-const classFile = process.argv[3] ?? path.join(root, 'scripts', 'PartijKlassificatie_GR2026.csv');
-if (!srcDir) {
-  console.error('Gebruik: node scripts/build-data.mjs <map-met-EML> [PartijKlassificatie.csv]');
+const ELECTIONS = {
+  gr2026: { filePattern: /Telling_GR2026_.*\.eml\.xml$/, boundaryYear: 2026, classFile: path.join(root, 'scripts', 'PartijKlassificatie_GR2026.csv') },
+  tk2025: { filePattern: /Telling_TK2025_gemeente_.*\.eml\.xml$/, boundaryYear: 2025, classFile: null },
+};
+const electionId = process.argv[2];
+const srcDir = process.argv[3];
+const election = ELECTIONS[electionId];
+if (!election || !srcDir) {
+  console.error(`Gebruik: node scripts/build-data.mjs <${Object.keys(ELECTIONS).join('|')}> <map-met-EML>`);
   process.exit(1);
 }
-const out = path.join(root, 'public', 'data');
+const out = path.join(root, 'public', 'data', electionId);
 fs.mkdirSync(path.join(out, 'gm'), { recursive: true });
 const cachePath = path.join(root, 'scripts', 'geocache.json');
 const cache = fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, 'utf8')) : {};
@@ -25,7 +31,7 @@ const unesc = (s) =>
 
 // partijnaam -> classificatie
 const classOf = new Map();
-for (const line of fs.readFileSync(classFile, 'utf8').split(/\r?\n/).slice(1)) {
+for (const line of election.classFile ? fs.readFileSync(election.classFile, 'utf8').split(/\r?\n/).slice(1) : []) {
   const i = line.lastIndexOf(';');
   if (i >= 0) classOf.set(line.slice(0, i).trim(), line.slice(i + 1).trim());
 }
@@ -34,7 +40,7 @@ function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 }
-const files = walk(srcDir).filter((f) => /Telling_GR2026_.*\.eml\.xml$/.test(f));
+const files = walk(srcDir).filter((f) => election.filePattern.test(f));
 console.log(`${files.length} tellingsbestanden`);
 
 const gemeenten = [];
@@ -63,7 +69,7 @@ for (const file of files) {
     while ((m = re.exec(b))) {
       const pname = unesc(m[2]).trim() || `Lijst ${m[1]}`;
       if (sb.length === 0) {
-        let cls = classOf.get(pname);
+        let cls = election.classFile ? classOf.get(pname) : pname;
         if (cls === undefined) { unmapped.add(`${naam}: ${pname}`); cls = LOCAL; }
         const local = cls === LOCAL;
         parties.push({ n: pname, k: local ? pname : cls, local });
@@ -116,9 +122,9 @@ for (const q of Object.keys(byName)) {
 fs.writeFileSync(cachePath, JSON.stringify(cache));
 
 // --- grenzen ---
-const gmFile = path.join(root, 'scripts', 'gemeenten-raw.json');
+const gmFile = path.join(root, 'scripts', `gemeenten-raw-${election.boundaryYear}.json`);
 if (!fs.existsSync(gmFile)) {
-  const u = 'https://service.pdok.nl/cbs/gebiedsindelingen/2026/wfs/v1_0?request=GetFeature&service=WFS&version=2.0.0&typeName=gebiedsindelingen:gemeente_gegeneraliseerd&outputFormat=application/json&srsName=EPSG:4326&count=1000';
+  const u = `https://service.pdok.nl/cbs/gebiedsindelingen/${election.boundaryYear}/wfs/v1_0?request=GetFeature&service=WFS&version=2.0.0&typeName=gebiedsindelingen:gemeente_gegeneraliseerd&outputFormat=application/json&srsName=EPSG:4326&count=1000`;
   fs.writeFileSync(gmFile, JSON.stringify(await (await fetch(u)).json()));
 }
 const raw = JSON.parse(fs.readFileSync(gmFile, 'utf8'));

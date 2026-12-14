@@ -5,6 +5,28 @@ import type { GemeenteDetail, National, Row, View } from './types';
 
 const LOCAL = 'Lokale partij';
 const NO_DATA = '#cccccc';
+
+interface Election {
+  id: string;
+  label: string;
+  source: string;
+  url: string;
+}
+const ELECTIONS: Election[] = [
+  {
+    id: 'gr2026',
+    label: 'Gemeenteraad 2026',
+    source: 'Kiesraad, voorlopige uitslag gemeenteraadsverkiezingen 2026',
+    url: 'https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026',
+  },
+  {
+    id: 'tk2025',
+    label: 'Tweede Kamer 2025',
+    source: 'Kiesraad, uitslag Tweede Kamerverkiezing 29 oktober 2025',
+    url: 'https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025',
+  },
+];
+let election = ELECTIONS[0];
 const VOLMACHT_COLOR = '#e67e22';
 const DETAIL_ZOOM = 10;
 const LEAVE_ZOOM = 9;
@@ -270,7 +292,7 @@ async function activate(code: string): Promise<void> {
   let detail = details.get(code);
   if (!detail) {
     try {
-      detail = await fetchJson<GemeenteDetail>(`data/gm/${code}.json`);
+      detail = await fetchJson<GemeenteDetail>(`data/${election.id}/gm/${code}.json`);
     } catch (e) {
       showError(e);
       return;
@@ -373,6 +395,7 @@ function zoomTo(code: string): void {
 
 function syncHash(): void {
   const p = new URLSearchParams();
+  if (election !== ELECTIONS[0]) p.set('e', election.id);
   if (selectedView !== 'partij') p.set('v', selectedView);
   if (selectedParty && selectedView === 'partij') p.set('p', selectedParty);
   if (activeCode) p.set('g', activeCode);
@@ -397,6 +420,20 @@ function setupPanel(): void {
 
 async function init(): Promise<void> {
   const params = new URLSearchParams(location.hash.slice(1));
+  election = ELECTIONS.find(e => e.id === params.get('e')) ?? ELECTIONS[0];
+  document.title = `Verkiezingsuitslagen Nederland · ${election.label}`;
+  $('subtitle').textContent = election.label;
+  $('credits-text').innerHTML = `Bron: <a href="${election.url}" target="_blank" rel="noopener">${election.source}</a> (data.overheid.nl, CC-0). Grenzen: CBS/PDOK. Kaart: © OpenStreetMap. Stembureaus staan op het midden van hun postcode.`;
+  const electionSelect = $<HTMLSelectElement>('election-select');
+  electionSelect.innerHTML = ELECTIONS.map(e => `<option value="${e.id}">${e.label}</option>`).join('');
+  electionSelect.value = election.id;
+  electionSelect.addEventListener('change', () => {
+    const next = new URLSearchParams();
+    if (electionSelect.value !== ELECTIONS[0].id) next.set('e', electionSelect.value);
+    if (selectedView !== 'partij') next.set('v', selectedView);
+    location.hash = next.toString();
+    location.reload();
+  });
   const v = params.get('v');
   if (v === 'volmachten' || v === 'grootste' || v === 'tweede') selectedView = v;
   selectedParty = params.get('p') ?? '';
@@ -412,8 +449,8 @@ async function init(): Promise<void> {
 
   try {
     const [nat, geo] = await Promise.all([
-      fetchJson<National>('data/national.json'),
-      fetchJson<GeoJSON.FeatureCollection>('data/gemeenten.geojson'),
+      fetchJson<National>(`data/${election.id}/national.json`),
+      fetchJson<GeoJSON.FeatureCollection>(`data/${election.id}/gemeenten.geojson`),
     ]);
     national = nat;
     features = geo.features;

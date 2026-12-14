@@ -1,29 +1,33 @@
 # Verkiezingsuitslagen Nederland
 
-Kaart van de gemeenteraadsverkiezingen 2026 voor heel Nederland. Start met de OpenStreetMap-kaart en de uitslag per gemeente. Zoom in of klik op een gemeente om de stembureaus te zien.
+Kaart van verkiezingsuitslagen voor heel Nederland (gemeenteraad 2026 en Tweede Kamer 2025). Start met de OpenStreetMap-kaart en de uitslag per gemeente. Zoom in of klik op een gemeente om de stembureaus te zien.
 
 - **Weergaven:** partijscore (% per partij), % volmachten, grootste partij, tweede partij.
-- **Deelbare URL:** `#v=grootste&p=VVD&g=GM0855` (weergave, partij, gemeente).
+- **Deelbare URL:** `#e=tk2025&v=grootste&p=VVD&g=GM0855` (verkiezing, weergave, partij, gemeente). Zonder `e` is dat `gr2026`.
 - **Stack:** Vite, TypeScript, Leaflet. Alles is statisch, er is geen backend.
 
-## Bron
+## Bronnen
 
-Open data van de Kiesraad (CC-0), voorlopige uitslag: <https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026>
+Open data van de Kiesraad (CC-0):
+- `gr2026`: <https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026> (voorlopig)
+- `tk2025`: <https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025> (Deel 2 en Deel 3; Deel 1 is kieskring/landelijk)
 
-- De EML-zip (`Telling_GR2026_<gemeente>.eml.xml`) bevat de stemmen per stembureau. De CSV bevat dat niet.
-- `PartijKlassificatie_GR2026.csv` koppelt partijnamen aan landelijke partijen. Alle overige partijen tellen als "Lokale partij". In het detail van een gemeente blijven lokale partijen apart zichtbaar.
-- Gemeentegrenzen: CBS gebiedsindelingen 2026 via PDOK.
-- Locatie van een stembureau: het midden van de postcode (PDOK Locatieserver). Zonder postcode wordt op naam gezocht. Zulke punten staan op de kaart met een stippellijn.
+- De EML-zips (`Telling_GR2026_<gemeente>.eml.xml`, `Telling_TK2025_gemeente_<gemeente>.eml.xml`) bevatten de stemmen per stembureau. De CSV bevat dat niet.
+- Gemeenteraad: `PartijKlassificatie_GR2026.csv` koppelt partijnamen aan landelijke partijen. Alle overige partijen tellen als "Lokale partij". In het detail van een gemeente blijven lokale partijen apart zichtbaar. Tweede Kamer heeft alleen landelijke partijen.
+- Gemeentegrenzen: CBS gebiedsindelingen van het jaar van de verkiezing via PDOK (2025 bevat Hilversum en Wijdemeren apart).
+- Niet op de kaart: NBSB en Caribisch Nederland (Tweede Kamer).
+- Locatie van een stembureau: het midden van de postcode (PDOK Locatieserver). Zonder postcode wordt op naam gezocht.
 
 ## Data opnieuw bouwen
 
 ```powershell
-# 1. EML-zip downloaden van data.overheid.nl en uitpakken naar een map
+# 1. EML-zip(s) downloaden van data.overheid.nl en uitpakken naar een map
 # 2. Bouwen (geocodeert alleen nieuwe postcodes, cache in scripts/geocache.json)
-npm run data -- C:\pad\naar\uitgepakte\eml
+npm run data -- gr2026 C:\pad\naar\uitgepakte\eml
+npm run data -- tk2025 C:\pad\naar\uitgepakte\eml
 ```
 
-Dit schrijft `public/data/gemeenten.geojson`, `public/data/national.json` (totalen per gemeente) en `public/data/gm/GMxxxx.json` (stembureaus per gemeente, wordt pas bij inzoomen geladen).
+Dit schrijft in `public/data/<verkiezing>/`: `gemeenten.geojson`, `national.json` (totalen per gemeente) en `gm/GMxxxx.json` (stembureaus per gemeente, wordt pas bij inzoomen geladen). Een nieuwe verkiezing toevoegen: regel in `ELECTIONS` in `scripts/build-data.mjs` en in `src/main.ts`.
 
 ## Ontwikkelen en hosten
 

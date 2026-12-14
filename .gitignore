@@ -1,4 +1,4 @@
 node_modules/
 dist/
 
-scripts/gemeenten-raw.json
+scripts/gemeenten-raw-*.json

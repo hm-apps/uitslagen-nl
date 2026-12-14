@@ -71,9 +71,7 @@ body {
 }
 
 .subtitle {
-  font-size: 0.75rem;
-  color: var(--muted);
-  white-space: nowrap;
+  display: none;
 }
 
 #panel-header h1 {
