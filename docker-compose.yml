@@ -1,0 +1,14 @@
+services:
+  uitslagen-nl:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3400:80"
+    networks:
+      - web
+
+networks:
+  web:
+    name: web
+    external: true
+

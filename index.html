@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Gemeenteraadsverkiezingen 2026: uitslagen per gemeente en per stembureau op de kaart van Nederland." />
+    <meta name="theme-color" content="#142032" />
+    <title>Verkiezingsuitslagen Nederland</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside id="panel">
+        <button id="panel-handle" type="button" aria-expanded="false" aria-controls="panel-body">
+          <span class="handle-bar" aria-hidden="true"></span>
+          <span class="handle-title">🗳️ Verkiezingsuitslagen · opties en details</span>
+        </button>
+
+        <div id="panel-body">
+          <header id="panel-header">
+            <h1>🗳️ Verkiezingsuitslagen</h1>
+            <p class="subtitle">Gemeenteraad 2026 · heel Nederland</p>
+          </header>
+
+          <div class="section">
+            <label for="gm-select" class="section-label">Gemeente</label>
+            <div class="select-wrapper"><select id="gm-select"><option value="">Heel Nederland</option></select></div>
+            <button id="back-btn" type="button" class="link-btn" hidden>← Terug naar heel Nederland</button>
+          </div>
+
+          <div class="section">
+            <label for="view-select" class="section-label">Weergave</label>
+            <div class="select-wrapper">
+              <select id="view-select">
+                <option value="partij">Partijscore</option>
+                <option value="volmachten">% Volmachten</option>
+                <option value="grootste">Grootste partij</option>
+                <option value="tweede">Tweede partij</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section" id="party-section">
+            <label for="party-select" class="section-label">Partij</label>
+            <div class="select-wrapper"><select id="party-select"></select></div>
+          </div>
+
+          <div class="section" id="legend-section" hidden></div>
+
+          <div class="section" id="info-box" aria-live="polite">
+            <p class="hint">Kaartdata wordt geladen…</p>
+          </div>
+
+          <div class="section" id="loading-msg"><p class="hint">⏳ Kaartdata wordt geladen…</p></div>
+          <div class="section error-section" id="error-msg" hidden><p id="error-text"></p></div>
+
+          <div class="section credits">
+            <p>
+              Bron: Kiesraad, voorlopige uitslag gemeenteraadsverkiezingen 2026 (<a href="https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026" target="_blank" rel="noopener">data.overheid.nl</a>, CC-0).
+              Grenzen: CBS/PDOK. Kaart: © OpenStreetMap. Stembureaus staan op het midden van hun postcode.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <main id="map" aria-label="Kaart van Nederland"></main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
