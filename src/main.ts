@@ -176,10 +176,13 @@ function showInfo(row: Row | undefined): void {
 }
 
 function resetInfo(): void {
-  const area = activeDetail ? 'stembureau' : 'gemeente';
-  $('info-box').innerHTML = activeDetail
-    ? `<h3>${activeDetail.naam}</h3><p class="hint">Tik of beweeg over een ${area} voor details.</p>`
-    : `<p class="hint">Tik of beweeg over een ${area}. Klik om in te zoomen op de stembureaus.</p>`;
+  const row = activeCode ? gemRow(activeCode) : undefined;
+  if (activeDetail && row) {
+    showInfo(row);
+    $('info-box').insertAdjacentHTML('afterbegin', '<p class="hint">Uitslag hele gemeente. Beweeg over een stembureau voor details.</p>');
+    return;
+  }
+  $('info-box').innerHTML = '<p class="hint">Tik of beweeg over een gemeente. Klik om in te zoomen op de stembureaus.</p>';
 }
 
 // ── Legenda ─────────────────────────────────────────────────────────────────
@@ -274,6 +277,7 @@ async function activate(code: string): Promise<void> {
     details.set(code, detail);
   }
   clearDetail();
+  hoverLocked = false;
   activeCode = code;
   activeDetail = detail;
   for (const s of detail.sb) {
@@ -299,6 +303,7 @@ async function activate(code: string): Promise<void> {
     });
     marker.bindTooltip(tooltip(row), { sticky: true, direction: 'top', offset: [0, -8] });
     marker.on('mouseover', () => !hoverLocked && showInfo(row));
+    marker.on('mouseout', () => !hoverLocked && resetInfo());
     marker.on('click', () => {
       hoverLocked = true;
       showInfo(row);
@@ -477,7 +482,10 @@ async function init(): Promise<void> {
 
   map.on('moveend', onMoveEnd);
   map.on('click', e => {
-    if (e.originalEvent.target === map.getContainer()) hoverLocked = false;
+    if (e.originalEvent.target === map.getContainer()) {
+      hoverLocked = false;
+      resetInfo();
+    }
   });
   if (startGm && national[startGm]) zoomTo(startGm);
 }
