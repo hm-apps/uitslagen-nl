@@ -33,4 +33,4 @@ npm run dev
 npm run build
 ```
 
-Hosting: `docker compose up -d --build` (nginx, poort `127.0.0.1:3400`). `deploy.sh` haalt de laatste code op en bouwt opnieuw.
+Hosting: `docker compose up -d --build` (nginx, poort `127.0.0.1:3300`). `deploy.sh` haalt de laatste code op en bouwt opnieuw.

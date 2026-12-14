@@ -1,9 +1,9 @@
 services:
-  uitslagen-nl:
+  uitslagen:
     build: .
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3400:80"
+      - "127.0.0.1:3300:80"
     networks:
       - web
 

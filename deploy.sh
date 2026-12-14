@@ -7,7 +7,7 @@ prev=$(git rev-parse HEAD)
 new=$(git rev-parse origin/main)
 if [ "$prev" = "$new" ] && [ "${1:-}" != "--force" ]; then echo "Al up-to-date ($prev)"; exit 0; fi
 
-healthy() { for _ in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:3400/ && return 0; sleep 2; done; return 1; }
+healthy() { for _ in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:3300/ && return 0; sleep 2; done; return 1; }
 
 git reset -q --hard "$new"
 docker compose up -d --build
