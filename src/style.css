@@ -258,7 +258,18 @@ select:focus-visible,
   border-radius: 8px;
   font-size: 0.85rem;
   line-height: 1.4;
+  color: #1b2430;
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
 }
+.leaflet-tooltip .party-highlight {
+  color: #1b2430;
+  margin: 4px 0 0;
+  font-weight: 600;
+  align-items: flex-start;
+}
+.leaflet-tooltip .color-dot { margin-top: 4px; flex: none; }
 
 /* ── Mobiel: paneel als uitschuifbaar onderpaneel ─────────────────────── */
 @media (max-width: 760px) {
