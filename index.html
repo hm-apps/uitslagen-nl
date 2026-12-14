@@ -18,30 +18,30 @@
         <div id="panel-body">
           <header id="panel-header">
             <h1>🗳️ Verkiezingsuitslagen</h1>
-            <p class="subtitle">Gemeenteraad 2026 · heel Nederland</p>
+            <p class="subtitle">Gemeenteraad 2026</p>
           </header>
 
-          <div class="section">
-            <label for="gm-select" class="section-label">Gemeente</label>
-            <div class="select-wrapper"><select id="gm-select"><option value="">Heel Nederland</option></select></div>
-            <button id="back-btn" type="button" class="link-btn" hidden>← Terug naar heel Nederland</button>
-          </div>
-
-          <div class="section">
-            <label for="view-select" class="section-label">Weergave</label>
-            <div class="select-wrapper">
-              <select id="view-select">
-                <option value="partij">Partijscore</option>
-                <option value="volmachten">% Volmachten</option>
-                <option value="grootste">Grootste partij</option>
-                <option value="tweede">Tweede partij</option>
-              </select>
+          <div class="section controls">
+            <div class="field">
+              <label for="gm-select" class="section-label">Gemeente</label>
+              <div class="select-wrapper"><select id="gm-select"><option value="">Heel Nederland</option></select></div>
+              <button id="back-btn" type="button" class="link-btn" hidden>← Heel Nederland</button>
             </div>
-          </div>
-
-          <div class="section" id="party-section">
-            <label for="party-select" class="section-label">Partij</label>
-            <div class="select-wrapper"><select id="party-select"></select></div>
+            <div class="field">
+              <label for="view-select" class="section-label">Weergave</label>
+              <div class="select-wrapper">
+                <select id="view-select">
+                  <option value="partij">Partijscore</option>
+                  <option value="volmachten">% Volmachten</option>
+                  <option value="grootste">Grootste partij</option>
+                  <option value="tweede">Tweede partij</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" id="party-section">
+              <label for="party-select" class="section-label">Partij</label>
+              <div class="select-wrapper"><select id="party-select"></select></div>
+            </div>
           </div>
 
           <div class="section" id="legend-section" hidden></div>

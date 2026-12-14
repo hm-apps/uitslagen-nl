@@ -164,13 +164,14 @@ function tooltip(row: Row): string {
 
 function showInfo(row: Row | undefined): void {
   if (!row) return;
-  let html = `<h3>${row.name}</h3>`;
-  if (row.sub) html += `<p class="hint">${row.sub}</p>`;
-  if (row.approx) html += '<p class="hint">Locatie bij benadering (geen postcode bekend).</p>';
-  html += `<p class="hint total">Totaal: <strong>${nl(row.total)}</strong> stemmen | Volmachten: <strong>${nl(row.vm)}</strong> <span class="dim">(${volmPct(row) ?? '–'}%)</span></p>`;
-  html += highlight(row) + '<table>';
-  for (const [k, v] of ranked(row)) {
-    html += `<tr${k === selectedParty ? ' class="selected-party"' : ''}><td><span class="color-dot" style="background:${colorOf(k)}"></span></td><td>${k}</td><td>${pct(row, k)}%</td><td class="votes-cell">(${nl(v)})</td></tr>`;
+  const r = ranked(row);
+  const top = Math.max(...r.map(([k]) => pct(row, k) ?? 0), 1);
+  let html = `<div class="info-head"><h3>${row.name}</h3>${row.sub ? `<span class="dim">${row.sub}</span>` : ''}</div>`;
+  if (row.approx) html += '<p class="hint small">Locatie bij benadering (geen postcode).</p>';
+  html += `<p class="hint small total"><strong>${nl(row.total)}</strong> stemmen · <strong>${nl(row.vm)}</strong> volmachten (${volmPct(row) ?? '–'}%)</p><table>`;
+  for (const [k, v] of r) {
+    const p = pct(row, k) ?? 0;
+    html += `<tr${k === selectedParty && selectedView === 'partij' ? ' class="selected-party"' : ''} style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen"><td class="name-cell"><span class="color-dot"></span>${k}</td><td>${p}%</td><td class="votes-cell">${nl(v)}</td></tr>`;
   }
   $('info-box').innerHTML = html + '</table>';
 }
@@ -179,10 +180,10 @@ function resetInfo(): void {
   const row = activeCode ? gemRow(activeCode) : undefined;
   if (activeDetail && row) {
     showInfo(row);
-    $('info-box').insertAdjacentHTML('afterbegin', '<p class="hint">Uitslag hele gemeente. Beweeg over een stembureau voor details.</p>');
+    $('info-box').insertAdjacentHTML('beforeend', '<p class="hint small">Beweeg over een stembureau voor details.</p>');
     return;
   }
-  $('info-box').innerHTML = '<p class="hint">Tik of beweeg over een gemeente. Klik om in te zoomen op de stembureaus.</p>';
+  $('info-box').innerHTML = '<p class="hint">Beweeg over een gemeente. Klik om in te zoomen op de stembureaus.</p>';
 }
 
 // ── Legenda ─────────────────────────────────────────────────────────────────
