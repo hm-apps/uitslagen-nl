@@ -1,8 +1,9 @@
-﻿// Bouwt de kaartdata uit de open data van de Kiesraad (EML-zip, CC-0):
+// Bouwt de kaartdata uit de open data van de Kiesraad (EML-zip, CC-0):
 // gemeenteraad 2026: https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026
 // Tweede Kamer 2025: https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025
+// Tweede Kamer 2023: https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2023
 //
-// Gebruik: node scripts/build-data.mjs <gr2026|tk2025> <map-met-uitgepakte-EML-zips>
+// Gebruik: node scripts/build-data.mjs <gr2026|tk2025|tk2023> <map-met-uitgepakte-EML-zips>
 // Postcodes worden eenmalig geocodeerd via PDOK (resultaat in scripts/geocache.json).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ELECTIONS = {
   gr2026: { filePattern: /Telling_GR2026_.*\.eml\.xml$/, boundaryYear: 2026, classFile: path.join(root, 'scripts', 'PartijKlassificatie_GR2026.csv') },
   tk2025: { filePattern: /Telling_TK2025_gemeente_.*\.eml\.xml$/, boundaryYear: 2025, classFile: null },
+  tk2023: { filePattern: /Telling_TK2023_gemeente_.*\.eml\.xml$/, boundaryYear: 2023, classFile: null },
 };
 const electionId = process.argv[2];
 const srcDir = process.argv[3];
