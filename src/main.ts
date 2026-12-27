@@ -32,6 +32,7 @@ const ELECTIONS: Election[] = [
     url: 'https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2023',
   },
 ];
+let election = ELECTIONS[0];
 const VOLMACHT_COLOR = '#e67e22';
 const DETAIL_ZOOM = 10;
 const LEAVE_ZOOM = 9;
