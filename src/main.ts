@@ -25,8 +25,13 @@ const ELECTIONS: Election[] = [
     source: 'Kiesraad, uitslag Tweede Kamerverkiezing 29 oktober 2025',
     url: 'https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025',
   },
+  {
+    id: 'tk2023',
+    label: 'Tweede Kamer 2023',
+    source: 'Kiesraad, uitslag Tweede Kamerverkiezing 22 november 2023',
+    url: 'https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2023',
+  },
 ];
-let election = ELECTIONS[0];
 const VOLMACHT_COLOR = '#e67e22';
 const DETAIL_ZOOM = 10;
 const LEAVE_ZOOM = 9;
@@ -51,6 +56,7 @@ const FIXED_COLORS: Record<string, string> = {
   'PVV (Partij voor de Vrijheid)': '#4A90D9',
   JA21: '#5C6BC0',
   'Nieuw Sociaal Contract (NSC)': '#0B6E99',
+  'Nieuw Sociaal Contract': '#0B6E99',
   [LOCAL]: '#78909C',
 };
 
