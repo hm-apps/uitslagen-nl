@@ -1,4 +1,4 @@
-export type View = 'partij' | 'volmachten' | 'grootste' | 'tweede';
+export type View = 'partij' | 'volmachten' | 'grootste' | 'tweede' | 'verschil';
 
 /** Landelijk bestand: totalen per gemeente. */
 export interface NationalRow {
@@ -40,4 +40,6 @@ export interface Row {
   tk: number;
   votes: Record<string, number>;
   approx?: boolean;
+  /** Vergelijkbare rij uit de vorige verkiezing (partijnamen al omgezet). */
+  prev?: Row;
 }
