@@ -87,14 +87,19 @@ const LOGOS: [RegExp, string][] = [
   [/^(BVNL|Belang Van Nederland)/, 'bvnl.svg'],
 ];
 
-/** Logo van de partij, of de naam als er geen logo beschikbaar is. */
-function partyLabel(key: string): string {
-  const hit = LOGOS.find(([re]) => re.test(key));
-  if (!hit) return key;
-  const name = key.replace(/"/g, '&quot;');
-  return `<img class="party-logo" src="logos/${hit[1]}" alt="${name}" title="${name}">`;
+function partyName(key: string): string {
+  if (/^GROENLINKS \/ Partij van de Arbeid/i.test(key)) return 'GroenLinks-PvdA';
+  if (/^Staatkundig Gereformeerde Partij/.test(key)) return 'SGP';
+  return key.replace(/\s*\([^)]*\)\s*$/, '');
 }
 
+/** Tegel met partijlogo; zonder logo een gekleurde tegel. */
+function partyBadge(key: string): string {
+  const hit = LOGOS.find(([re]) => re.test(key));
+  const name = key.replace(/"/g, '&quot;');
+  if (!hit) return `<span class="badge badge-plain" style="--c:${colorOf(key)}" title="${name}"></span>`;
+  return `<span class="badge" title="${name}"><img class="party-logo" src="logos/${hit[1]}" alt=""></span>`;
+}
 function colorOf(key: string): string {
   if (FIXED_COLORS[key]) return FIXED_COLORS[key];
   let h = 0;
@@ -215,7 +220,7 @@ function highlight(row: Row): string {
     prefix = selectedView === 'grootste' ? 'Grootste partij: ' : 'Tweede partij: ';
   }
   if (!key) return '';
-  return `<div class="party-highlight"><span class="color-dot" style="background:${colorOf(key)}"></span>${prefix}${partyLabel(key)} ${pct(row, key)}% (${nl(votesFor(row, key))} stemmen)</div>`;
+  return `<div class="party-highlight">${partyBadge(key)}<span>${prefix}${partyName(key)} ${pct(row, key)}% (${nl(votesFor(row, key))} stemmen)</span></div>`;
 }
 
 function tooltip(row: Row): string {
@@ -228,12 +233,12 @@ function showInfo(row: Row | undefined): void {
   const top = Math.max(...r.map(([k]) => pct(row, k) ?? 0), 1);
   let html = `<div class="info-head"><h3>${row.name}</h3>${row.sub ? `<span class="dim">${row.sub}</span>` : ''}</div>`;
   if (row.approx) html += '<p class="hint small">Locatie bij benadering (geen postcode).</p>';
-  html += `<p class="hint small total"><strong>${nl(row.total)}</strong> stemmen · <strong>${nl(row.vm)}</strong> volmachten (${volmPct(row) ?? '–'}%)</p><table>`;
+  html += `<p class="hint small total"><strong>${nl(row.total)}</strong> stemmen · <strong>${nl(row.vm)}</strong> volmachten (${volmPct(row) ?? '–'}%)</p><div class="plist">`;
   for (const [k, v] of r) {
     const p = pct(row, k) ?? 0;
-    html += `<tr${k === selectedParty && selectedView === 'partij' ? ' class="selected-party"' : ''} style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen"><td class="name-cell"><span class="color-dot"></span>${partyLabel(k)}</td><td>${p}%</td><td class="votes-cell">${nl(v)}</td></tr>`;
+    html += `<div class="prow${k === selectedParty && selectedView === 'partij' ? ' selected-party' : ''}" style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen">${partyBadge(k)}<span class="pname">${partyName(k)}</span><span class="ppct">${p}%</span><span class="pvotes">${nl(v)}</span><span class="pbar"></span></div>`;
   }
-  $('info-box').innerHTML = html + '</table>';
+  $('info-box').innerHTML = html + '</div>';
 }
 
 function resetInfo(): void {
@@ -263,7 +268,7 @@ function updateLegend(): void {
     }
     const order = partyOptions().filter(p => used.has(p));
     const rows = order
-      .map(p => `<div class="legend-swatch-row"><span class="color-dot" style="background:${colorOf(p)}"></span><span>${partyLabel(p)}</span></div>`)
+      .map(p => `<div class="legend-swatch-row">${partyBadge(p)}<span>${partyName(p)}</span></div>`)
       .join('');
     section.innerHTML = `<p class="section-label">Legenda – ${selectedView === 'grootste' ? 'grootste' : 'tweede'} partij</p><div class="legend-swatches">${rows}</div>`;
   } else if (selectedParty) {
