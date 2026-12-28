@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
-import type { GemeenteDetail, National, Row, View } from './types';
+import type { GemeenteDetail, National, Row, Stembureau, View } from './types';
 
 const LOCAL = 'Lokale partij';
 const NO_DATA = '#cccccc';
@@ -11,7 +11,19 @@ interface Election {
   label: string;
   source: string;
   url: string;
+  /** id van de verkiezing waarmee vergeleken kan worden */
+  compareWith?: string;
 }
+
+// Partijnamen uit de vorige verkiezing omgezet naar de naam in de huidige.
+const PARTY_ALIASES: Record<string, string> = {
+  GROENLINKS: 'GROENLINKS / Partij van de Arbeid (PvdA)',
+  'Partij van de Arbeid (PvdA)': 'GROENLINKS / Partij van de Arbeid (PvdA)',
+  'Nieuw Sociaal Contract': 'Nieuw Sociaal Contract (NSC)',
+  'BVNL / Groep Van Haga': 'Belang Van Nederland (BVNL)',
+  'Piratenpartij - De Groenen': 'Piratenpartij',
+  'Nederland met een PLAN': 'NL PLAN',
+};
 const ELECTIONS: Election[] = [
   {
     id: 'gr2026',
@@ -24,6 +36,7 @@ const ELECTIONS: Election[] = [
     label: 'Tweede Kamer 2025',
     source: 'Kiesraad, uitslag Tweede Kamerverkiezing 29 oktober 2025',
     url: 'https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025',
+    compareWith: 'tk2023',
   },
   {
     id: 'tk2023',
@@ -138,7 +151,72 @@ const sbMarkers: { marker: L.CircleMarker; row: Row }[] = [];
 
 function gemRow(code: string): Row | undefined {
   const r = national[code];
-  return r && { name: r.n, sub: `${r.nb} stembureaus`, total: r.t, vm: r.vm, tk: r.tk, votes: r.v };
+  if (!r) return undefined;
+  const p = prevNational[code];
+  return {
+    name: r.n,
+    sub: `${r.nb} stembureaus`,
+    total: r.t,
+    vm: r.vm,
+    tk: r.tk,
+    votes: r.v,
+    prev: p && { name: p.n, total: p.t, vm: p.vm, tk: p.tk, votes: mapVotes(p.v) },
+  };
+}
+
+let prevNational: National = {};
+const prevDetails = new Map<string, GemeenteDetail>();
+
+function mapVotes(votes: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(votes)) {
+    const t = PARTY_ALIASES[k] ?? k;
+    out[t] = (out[t] ?? 0) + v;
+  }
+  return out;
+}
+
+function sbRow(s: Stembureau, detail: GemeenteDetail): Row {
+  const row: Row = {
+    name: s.n,
+    sub: s.pc ?? undefined,
+    total: s.t,
+    vm: s.vm,
+    tk: s.tk,
+    votes: { [LOCAL]: 0 },
+    approx: !!s.approx,
+  };
+  detail.parties.forEach((p, i) => {
+    row.votes[p.k] = (row.votes[p.k] ?? 0) + (s.v[i] ?? 0);
+    if (p.local) row.votes[LOCAL] += s.v[i] ?? 0;
+  });
+  return row;
+}
+
+const normName = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Zelfde stembureau in de vorige verkiezing: zelfde nummer én (postcode, naam of locatie binnen 150 m). */
+function prevStembureau(s: Stembureau, prev: GemeenteDetail): Stembureau | undefined {
+  const m = prev.sb.find(x => x.id === s.id);
+  if (!m) return undefined;
+  const meters = Math.hypot((m.la - s.la) * 111000, (m.lo - s.lo) * 68000);
+  return (m.pc && m.pc === s.pc) || normName(m.n) === normName(s.n) || meters < 150 ? m : undefined;
+}
+
+/** Verschil in procentpunten t.o.v. de vorige verkiezing; null als er geen vergelijking is. */
+function delta(row: Row, key: string): number | null {
+  if (!row.prev || !(key in row.prev.votes)) return null;
+  const a = pct(row, key);
+  const b = pct(row.prev, key);
+  return a === null || b === null ? null : +(a - b).toFixed(1);
+}
+
+function deltaHtml(row: Row, key: string, cls: string): string {
+  if (!row.prev) return `<span class="${cls}"></span>`;
+  const d = delta(row, key);
+  if (d === null) return `<span class="${cls} delta-new">nieuw</span>`;
+  if (d === 0) return `<span class="${cls} delta-0">0,0</span>`;
+  return `<span class="${cls} ${d > 0 ? 'delta-up' : 'delta-down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('nl-NL', { minimumFractionDigits: 1 })}</span>`;
 }
 
 let partyTotals: Record<string, number> = {};
@@ -189,7 +267,16 @@ function currentRows(): Row[] {
   return activeDetail ? sbMarkers.map(m => m.row) : gemRows();
 }
 
+const prevLabel = (): string => ELECTIONS.find(e => e.id === election.compareWith)?.label ?? '';
+const prevYear = (): string => /\d{4}/.exec(prevLabel())?.[0] ?? prevLabel();
+const UP = '#1a9850';
+const DOWN = '#d73027';
+
 function maxOfView(rows: Row[] = currentRows()): number {
+  if (selectedView === 'verschil') {
+    const abs = rows.map(r => Math.abs(delta(r, selectedParty) ?? 0)).sort((a, b) => a - b);
+    return Math.max(Math.ceil(abs[Math.floor(abs.length * 0.95)] ?? 0), 2);
+  }
   const vals = rows.map(r => (selectedView === 'volmachten' ? volmPct(r) : pct(r, selectedParty)) ?? 0);
   const sorted = vals.slice().sort((a, b) => a - b);
   const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
@@ -199,6 +286,10 @@ function maxOfView(rows: Row[] = currentRows()): number {
 function fillFor(row: Row | undefined, max: number): string {
   if (!row) return NO_DATA;
   if (selectedView === 'volmachten') return blend(volmPct(row), max, VOLMACHT_COLOR);
+  if (selectedView === 'verschil') {
+    const d = selectedParty ? delta(row, selectedParty) : null;
+    return d === null ? NO_DATA : blend(Math.abs(d), max, d >= 0 ? UP : DOWN);
+  }
   if (selectedView === 'grootste' || selectedView === 'tweede') {
     const p = rankedParty(row);
     return p ? colorOf(p) : NO_DATA;
@@ -214,7 +305,7 @@ function highlight(row: Row): string {
   if (selectedView === 'volmachten') {
     return `<div class="party-highlight"><span class="color-dot" style="background:${VOLMACHT_COLOR}"></span>Volmachten: ${volmPct(row) ?? '–'}% (${nl(row.vm)} van ${nl(row.tk)} kiezers)</div>`;
   }
-  if (selectedView === 'partij') key = selectedParty || null;
+  if (selectedView === 'partij' || selectedView === 'verschil') key = selectedParty || null;
   else {
     key = rankedParty(row);
     prefix = selectedView === 'grootste' ? 'Grootste partij: ' : 'Tweede partij: ';
@@ -227,15 +318,16 @@ function tooltip(row: Row): string {
   const head = `<strong>${row.name}</strong>${row.approx ? ' <span class="dim">(locatie bij benadering)</span>' : ''}`;
   const r = ranked(row);
   if (!r.length) return head + highlight(row);
-  const key = selectedView === 'partij' ? selectedParty || null : selectedView === 'volmachten' ? null : rankedParty(row);
+  const key = selectedView === 'partij' || selectedView === 'verschil' ? selectedParty || null : selectedView === 'volmachten' ? null : rankedParty(row);
   let shown = r.slice(0, 10);
   const extra = key && !shown.some(([k]) => k === key) ? r.find(([k]) => k === key) : undefined;
   if (extra) shown = [...shown.slice(0, 9), extra];
   const rows = shown
-    .map(([k, v]) => `<div class="tt-row${k === key ? ' tt-sel' : ''}">${partyBadge(k)}<span class="tt-name">${partyName(k)}</span><span class="tt-pct">${pct(row, k) ?? 0}%</span><span class="tt-votes">${nl(v)}</span></div>`)
+    .map(([k, v]) => `<div class="tt-row${k === key ? ' tt-sel' : ''}">${partyBadge(k)}<span class="tt-name">${partyName(k)}</span><span class="tt-pct">${pct(row, k) ?? 0}%</span>${deltaHtml(row, k, 'tt-delta')}<span class="tt-votes">${nl(v)}</span></div>`)
     .join('');
   const vm = selectedView === 'volmachten' ? highlight(row) : '';
-  return `${head}${vm}<div class="tt-list">${rows}</div>`;
+  const cmp = row.prev ? `<div class="tt-note">▲▼ procentpunten t.o.v. ${prevYear()}</div>` : election.compareWith && selectedView === 'verschil' ? `<div class="tt-note">Geen betrouwbare vergelijking met ${prevYear()}</div>` : '';
+  return `${head}${vm}<div class="tt-list">${rows}</div>${cmp}`;
 }
 
 function showInfo(row: Row | undefined): void {
@@ -247,7 +339,7 @@ function showInfo(row: Row | undefined): void {
   html += `<p class="hint small total"><strong>${nl(row.total)}</strong> stemmen · <strong>${nl(row.vm)}</strong> volmachten (${volmPct(row) ?? '–'}%)</p><div class="plist">`;
   for (const [k, v] of r) {
     const p = pct(row, k) ?? 0;
-    html += `<div class="prow${k === selectedParty && selectedView === 'partij' ? ' selected-party' : ''}" style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen">${partyBadge(k)}<span class="pname">${partyName(k)}</span><span class="ppct">${p}%</span><span class="pvotes">${nl(v)}</span><span class="pbar"></span></div>`;
+    html += `<div class="prow${k === selectedParty && (selectedView === 'partij' || selectedView === 'verschil') ? ' selected-party' : ''}" style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen">${partyBadge(k)}<span class="pname">${partyName(k)}</span><span class="ppct">${p}%</span>${deltaHtml(row, k, 'pdelta')}<span class="pvotes">${nl(v)}</span><span class="pbar"></span></div>`;
   }
   $('info-box').innerHTML = html + '</div>';
 }
@@ -282,6 +374,9 @@ function updateLegend(): void {
       .map(p => `<div class="legend-swatch-row">${partyBadge(p)}<span>${partyName(p)}</span></div>`)
       .join('');
     section.innerHTML = `<p class="section-label">Legenda – ${selectedView === 'grootste' ? 'grootste' : 'tweede'} partij</p><div class="legend-swatches">${rows}</div>`;
+  } else if (selectedView === 'verschil' && selectedParty) {
+    const m = Math.round(maxOfView());
+    section.innerHTML = `<p class="section-label">Verschil ${partyName(selectedParty)} t.o.v. ${prevYear()}</p><div class="legend-gradient" style="background:linear-gradient(to right,${DOWN},#ffffff,${UP})"></div><div class="legend-labels"><span>−${m} pp</span><span>0</span><span>+${m} pp</span></div><p class="hint small legend-note">Grijs: geen betrouwbare vergelijking mogelijk.</p>`;
   } else if (selectedParty) {
     section.innerHTML = grad(`Legenda – ${selectedParty}`, colorOf(selectedParty), Math.round(maxOfView()));
   } else section.hidden = true;
@@ -353,24 +448,27 @@ async function activate(code: string): Promise<void> {
     }
     details.set(code, detail);
   }
+  let prevDetail = prevDetails.get(code);
+  if (!prevDetail && election.compareWith) {
+    try {
+      prevDetail = await fetchJson<GemeenteDetail>(`data/${election.compareWith}/gm/${code}.json`);
+      prevDetails.set(code, prevDetail);
+    } catch {
+      /* geen vergelijkingsdata */
+    }
+  }
   clearDetail();
   hoverLocked = false;
   activeCode = code;
   activeDetail = detail;
   for (const s of detail.sb) {
-    const row: Row = {
-      name: s.n,
-      sub: s.pc ?? undefined,
-      total: s.t,
-      vm: s.vm,
-      tk: s.tk,
-      votes: { [LOCAL]: 0 },
-      approx: !!s.approx,
-    };
-    detail.parties.forEach((p, i) => {
-      row.votes[p.k] = (row.votes[p.k] ?? 0) + (s.v[i] ?? 0);
-      if (p.local) row.votes[LOCAL] += s.v[i] ?? 0;
-    });
+    const row = sbRow(s, detail);
+    const pm = prevDetail && prevStembureau(s, prevDetail);
+    if (pm && prevDetail) {
+      const pr = sbRow(pm, prevDetail);
+      pr.votes = mapVotes(pr.votes);
+      row.prev = pr;
+    }
     const marker = L.circleMarker([s.la, s.lo], {
       radius: radiusFor(map.getZoom()),
       weight: s.approx ? 2 : 1.5,
@@ -451,7 +549,7 @@ function syncHash(): void {
   const p = new URLSearchParams();
   if (election !== ELECTIONS[0]) p.set('e', election.id);
   if (selectedView !== 'partij') p.set('v', selectedView);
-  if (selectedParty && selectedView === 'partij') p.set('p', selectedParty);
+  if (selectedParty && (selectedView === 'partij' || selectedView === 'verschil')) p.set('p', selectedParty);
   if (activeCode) p.set('g', activeCode);
   const h = p.toString();
   history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search);
@@ -489,7 +587,7 @@ async function init(): Promise<void> {
     location.reload();
   });
   const v = params.get('v');
-  if (v === 'volmachten' || v === 'grootste' || v === 'tweede') selectedView = v;
+  if (v === 'volmachten' || v === 'grootste' || v === 'tweede' || (v === 'verschil' && election.compareWith)) selectedView = v;
   selectedParty = params.get('p') ?? '';
   const startGm = params.get('g');
 
@@ -508,6 +606,13 @@ async function init(): Promise<void> {
     ]);
     national = nat;
     features = geo.features;
+    if (election.compareWith) {
+      try {
+        prevNational = await fetchJson<National>(`data/${election.compareWith}/national.json`);
+      } catch {
+        prevNational = {};
+      }
+    }
   } catch (e) {
     showError(e);
     $('loading-msg').hidden = true;
@@ -550,11 +655,12 @@ async function init(): Promise<void> {
   $('back-btn').addEventListener('click', backToNl);
 
   const viewSelect = $<HTMLSelectElement>('view-select');
+  if (election.compareWith) viewSelect.insertAdjacentHTML('beforeend', `<option value="verschil">Verschil t.o.v. ${prevYear()}</option>`);
   viewSelect.value = selectedView;
-  $('party-section').hidden = selectedView !== 'partij';
+  $('party-section').hidden = selectedView !== 'partij' && selectedView !== 'verschil';
   viewSelect.addEventListener('change', () => {
     selectedView = viewSelect.value as View;
-    $('party-section').hidden = selectedView !== 'partij';
+    $('party-section').hidden = selectedView !== 'partij' && selectedView !== 'verschil';
     restyle();
     updateGemTooltips();
     syncHash();
