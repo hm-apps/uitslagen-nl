@@ -224,7 +224,18 @@ function highlight(row: Row): string {
 }
 
 function tooltip(row: Row): string {
-  return `<strong>${row.name}</strong>${row.approx ? ' <span class="dim">(locatie bij benadering)</span>' : ''}${highlight(row)}`;
+  const head = `<strong>${row.name}</strong>${row.approx ? ' <span class="dim">(locatie bij benadering)</span>' : ''}`;
+  const r = ranked(row);
+  if (!r.length) return head + highlight(row);
+  const key = selectedView === 'partij' ? selectedParty || null : selectedView === 'volmachten' ? null : rankedParty(row);
+  let shown = r.slice(0, 10);
+  const extra = key && !shown.some(([k]) => k === key) ? r.find(([k]) => k === key) : undefined;
+  if (extra) shown = [...shown.slice(0, 9), extra];
+  const rows = shown
+    .map(([k, v]) => `<div class="tt-row${k === key ? ' tt-sel' : ''}">${partyBadge(k)}<span class="tt-name">${partyName(k)}</span><span class="tt-pct">${pct(row, k) ?? 0}%</span><span class="tt-votes">${nl(v)}</span></div>`)
+    .join('');
+  const vm = selectedView === 'volmachten' ? highlight(row) : '';
+  return `${head}${vm}<div class="tt-list">${rows}</div>`;
 }
 
 function showInfo(row: Row | undefined): void {
