@@ -471,3 +471,12 @@ select:hover { border-color: #aab3c0; }
 .legend-swatch-row .badge { width: 32px; height: 20px; padding: 2px 4px; border-radius: 5px; }
 .legend-swatches { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); max-height: 140px; }
 #panel { --panel-w: 320px; }
+.leaflet-tooltip { max-width: 320px; }
+.tt-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; min-width: 240px; }
+.tt-row { display: grid; grid-template-columns: 32px 1fr auto 46px; align-items: center; gap: 8px; padding: 1px 4px; border-radius: 6px; font-weight: 400; }
+.tt-row .badge { width: 32px; height: 20px; padding: 2px 4px; border-radius: 5px; }
+.tt-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-pct, .tt-votes { text-align: right; font-variant-numeric: tabular-nums; }
+.tt-votes { font-size: 0.75rem; color: #6b7686; }
+.tt-sel { font-weight: 800; background: #eef4ff; }
+.tt-sel .tt-votes { color: #1b2430; font-weight: 700; }
