@@ -64,6 +64,37 @@ const FIXED_COLORS: Record<string, string> = {
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const nl = (n: number): string => n.toLocaleString('nl-NL');
 
+const LOGOS: [RegExp, string][] = [
+  [/^GROENLINKS \/ Partij van de Arbeid/i, 'gl-pvda.svg'],
+  [/^GROENLINKS$/i, 'groenlinks.svg'],
+  [/^VVD$/, 'vvd.svg'],
+  [/^D66$/, 'd66.svg'],
+  [/^CDA$/, 'cda.svg'],
+  [/^PVV/, 'pvv.svg'],
+  [/^SP \(/, 'sp.png'],
+  [/^Partij voor de Dieren$/, 'pvdd.svg'],
+  [/^ChristenUnie$/, 'cu.svg'],
+  [/^Staatkundig Gereformeerde Partij/, 'sgp.svg'],
+  [/^DENK$/, 'denk.svg'],
+  [/^Volt$/, 'volt.png'],
+  [/^JA21$/, 'ja21.svg'],
+  [/^Forum voor Democratie$/, 'fvd.svg'],
+  [/^BBB$/, 'bbb.svg'],
+  [/^BIJ1$/, 'bij1.svg'],
+  [/^Nieuw Sociaal Contract/, 'nsc.svg'],
+  [/^FNP$/, 'fnp.svg'],
+  [/^Piratenpartij/, 'pirate.png'],
+  [/^(BVNL|Belang Van Nederland)/, 'bvnl.svg'],
+];
+
+/** Logo van de partij, of de naam als er geen logo beschikbaar is. */
+function partyLabel(key: string): string {
+  const hit = LOGOS.find(([re]) => re.test(key));
+  if (!hit) return key;
+  const name = key.replace(/"/g, '&quot;');
+  return `<img class="party-logo" src="logos/${hit[1]}" alt="${name}" title="${name}">`;
+}
+
 function colorOf(key: string): string {
   if (FIXED_COLORS[key]) return FIXED_COLORS[key];
   let h = 0;
@@ -184,7 +215,7 @@ function highlight(row: Row): string {
     prefix = selectedView === 'grootste' ? 'Grootste partij: ' : 'Tweede partij: ';
   }
   if (!key) return '';
-  return `<div class="party-highlight"><span class="color-dot" style="background:${colorOf(key)}"></span>${prefix}${key}: ${pct(row, key)}% (${nl(votesFor(row, key))} stemmen)</div>`;
+  return `<div class="party-highlight"><span class="color-dot" style="background:${colorOf(key)}"></span>${prefix}${partyLabel(key)} ${pct(row, key)}% (${nl(votesFor(row, key))} stemmen)</div>`;
 }
 
 function tooltip(row: Row): string {
@@ -200,7 +231,7 @@ function showInfo(row: Row | undefined): void {
   html += `<p class="hint small total"><strong>${nl(row.total)}</strong> stemmen · <strong>${nl(row.vm)}</strong> volmachten (${volmPct(row) ?? '–'}%)</p><table>`;
   for (const [k, v] of r) {
     const p = pct(row, k) ?? 0;
-    html += `<tr${k === selectedParty && selectedView === 'partij' ? ' class="selected-party"' : ''} style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen"><td class="name-cell"><span class="color-dot"></span>${k}</td><td>${p}%</td><td class="votes-cell">${nl(v)}</td></tr>`;
+    html += `<tr${k === selectedParty && selectedView === 'partij' ? ' class="selected-party"' : ''} style="--c:${colorOf(k)};--w:${((p / top) * 100).toFixed(1)}%" title="${nl(v)} stemmen"><td class="name-cell"><span class="color-dot"></span>${partyLabel(k)}</td><td>${p}%</td><td class="votes-cell">${nl(v)}</td></tr>`;
   }
   $('info-box').innerHTML = html + '</table>';
 }
@@ -232,7 +263,7 @@ function updateLegend(): void {
     }
     const order = partyOptions().filter(p => used.has(p));
     const rows = order
-      .map(p => `<div class="legend-swatch-row"><span class="color-dot" style="background:${colorOf(p)}"></span><span>${p}</span></div>`)
+      .map(p => `<div class="legend-swatch-row"><span class="color-dot" style="background:${colorOf(p)}"></span><span>${partyLabel(p)}</span></div>`)
       .join('');
     section.innerHTML = `<p class="section-label">Legenda – ${selectedView === 'grootste' ? 'grootste' : 'tweede'} partij</p><div class="legend-swatches">${rows}</div>`;
   } else if (selectedParty) {
@@ -430,7 +461,7 @@ async function init(): Promise<void> {
   election = ELECTIONS.find(e => e.id === params.get('e')) ?? ELECTIONS[0];
   document.title = `Verkiezingsuitslagen Nederland · ${election.label}`;
   $('subtitle').textContent = election.label;
-  $('credits-text').innerHTML = `Bron: <a href="${election.url}" target="_blank" rel="noopener">${election.source}</a> (data.overheid.nl, CC-0). Grenzen: CBS/PDOK. Kaart: © OpenStreetMap. Stembureaus staan op het midden van hun postcode.`;
+  $('credits-text').innerHTML = `Bron: <a href="${election.url}" target="_blank" rel="noopener">${election.source}</a> (data.overheid.nl, CC-0). Grenzen: CBS/PDOK. Kaart: © OpenStreetMap. Partijlogo's: Wikimedia Commons (publiek domein/CC0; Volt-logo CC BY 4.0). Stembureaus staan op het midden van hun postcode.`;
   const electionSelect = $<HTMLSelectElement>('election-select');
   electionSelect.innerHTML = ELECTIONS.map(e => `<option value="${e.id}">${e.label}</option>`).join('');
   electionSelect.value = election.id;
