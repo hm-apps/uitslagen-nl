@@ -679,6 +679,11 @@ async function init(): Promise<void> {
   $('loading-msg').hidden = true;
 
   map.on('moveend', onMoveEnd);
+  const closeTips = () => {
+    map.eachLayer(l => l.closeTooltip && l.closeTooltip());
+  };
+  map.on('movestart zoomstart', closeTips);
+  map.on('mousedown', closeTips);
   map.on('click', e => {
     if (e.originalEvent.target === map.getContainer()) {
       hoverLocked = false;
