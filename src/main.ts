@@ -83,7 +83,7 @@ const LOGOS: [RegExp, string][] = [
   [/^VVD$/, 'vvd.svg'],
   [/^D66$/, 'd66.svg'],
   [/^CDA$/, 'cda.svg'],
-  [/^PVV/, 'pvv.svg'],
+  [/^PVV/, 'pvv.png'],
   [/^SP \(/, 'sp.png'],
   [/^Partij voor de Dieren$/, 'pvdd.svg'],
   [/^ChristenUnie$/, 'cu.svg'],
